@@ -10,7 +10,7 @@ import worker from '../src/worker.js';
 const SECRET = 'test-secret-test-secret-test-secret-1234';
 const ORIGIN = 'https://copy.example.com';
 const stmt = (first) => { const st = { bind() { return st; }, async first() { return first; }, async run() { return { meta: { changes: 1 } }; }, async all() { return { results: [] }; } }; return st; };
-const DB = { prepare() { return stmt(null); }, async batch(s) { return s.map(() => ({ results: [], meta: { changes: 1 } })); } };
+const DB = { prepare() { return stmt(null); }, async batch(s) { return s.map(() => ({ results: [{ n: 0 }], meta: { changes: 1 } })); } };
 const userDB = (row) => ({ ...DB, prepare(sql) { return stmt(/FROM users/.test(sql) ? row : null); } });
 const b64 = (s) => Buffer.from(s).toString('base64url');
 async function hs256(payload, secret) {

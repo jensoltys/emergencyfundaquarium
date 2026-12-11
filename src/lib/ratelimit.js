@@ -18,9 +18,11 @@ export async function hitCount(env, key, windowS) {
 
 // True when `key` has already been hit `max` times in the last `windowS`
 // seconds. A hit that gets refused is taken back out, so hammering a capped
-// route can't keep it capped forever. Fail-open on a D1 error so an outage
-// never locks real people out of signup or reset.
-export async function overLimit(env, key, max, windowS) {
+// route can't keep it capped forever. On a D1 error it fails CLOSED (refuses)
+// by default, so an outage can't switch off a login lockout or a code-guess
+// budget. Pass { failOpen: true } only where refusing would do more harm than
+// good (the mail caps on signup, resend and reset).
+export async function overLimit(env, key, max, windowS, { failOpen = false } = {}) {
   try {
     const n = await hitCount(env, key, windowS);
     if (n <= max) return false;
@@ -28,7 +30,7 @@ export async function overLimit(env, key, max, windowS) {
     return true;
   } catch (e) {
     console.error('rate_limits overLimit failed:', (e && e.message) || e);
-    return false;
+    return !failOpen;
   }
 }
 
@@ -42,14 +44,5 @@ export async function dropNewest(env, key) {
   }
 }
 
-// A caller's network, for rate-limit keys: an IPv4 address as is, an IPv6
-// address cut to its /64 (one home or phone network), so hopping between
-// addresses inside one network doesn't hand out a fresh allowance each time.
-export function ipKey(request) {
-  const ip = (request.headers.get('CF-Connecting-IP') || 'unknown').toLowerCase();
-  if (!ip.includes(':')) return ip;
-  const [head, tail = ''] = ip.split('::');
-  const h = head ? head.split(':') : [], t = tail ? tail.split(':') : [];
-  const groups = ip.includes('::') ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t] : h;
-  return groups.slice(0, 4).map(g => g.replace(/^0+(?=.)/, '')).join(':') + '::/64';
-}
+// The caller's network key (peppered hash, IPv6 cut to its /64) comes from
+// auth-kit's netKey.

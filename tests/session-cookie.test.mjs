@@ -9,6 +9,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../src/worker.js';
+import { withAuthHits } from './_auth-hits.mjs';
 
 const ORIGIN = 'https://emergencyfundaquarium.com';
 const SECRET = 'test-secret-test-secret-test-secret-1234';
@@ -49,6 +50,7 @@ async function makeEnv() {
     },
     async batch(stmts) { return Promise.all(stmts.map(s => s.run())); },
   };
+  withAuthHits(DB); // auth-kit counters (table auth_hits)
   return { JWT_SECRET: SECRET, DB, user };
 }
 

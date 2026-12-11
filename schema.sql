@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS users (
   newsletter_consent_at TEXT,
   currency TEXT DEFAULT 'USD',
   token_version INTEGER DEFAULT 0,
+  has_password INTEGER NOT NULL DEFAULT 1, -- 1 = the account set its own password (every account on a self-hosted copy)
   email_verified INTEGER DEFAULT 0,
   verified_at TEXT,
   created_at TEXT NOT NULL
@@ -86,3 +87,11 @@ CREATE TABLE IF NOT EXISTS email_daily (
   n   INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (k, day)
 );
+
+-- auth-kit counting table (same as migrations/0005_auth_kit.sql).
+CREATE TABLE IF NOT EXISTS auth_hits (
+  key TEXT NOT NULL,
+  ts  INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS auth_hits_key_ts ON auth_hits (key, ts);
+CREATE INDEX IF NOT EXISTS auth_hits_ts ON auth_hits (ts);

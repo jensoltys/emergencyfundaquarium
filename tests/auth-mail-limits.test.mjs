@@ -6,6 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../src/worker.js';
+import { withAuthHits } from './_auth-hits.mjs';
 
 const ORIGIN = 'https://emergencyfundaquarium.com';
 const IP = '203.0.113.88';
@@ -23,7 +24,9 @@ async function sha256Hex(s) {
 }
 
 // Small stateful D1 stand-in: rate_limits rows, email_daily counters, one user.
-function memDB({ user = null, codeHash = null, raceVerify = false } = {}) {
+// auth-kit counters (table auth_hits) need their own little store in a fake D1.
+const memDB = (...a) => withAuthHits(memDBRaw(...a));
+function memDBRaw({ user = null, codeHash = null, raceVerify = false } = {}) {
   const rl = [];
   const daily = new Map();
   const log = [];
@@ -41,6 +44,7 @@ function memDB({ user = null, codeHash = null, raceVerify = false } = {}) {
     if (/^DELETE FROM rate_limits WHERE rowid IN/.test(sql)) { const i = rl.map(r => r.key).lastIndexOf(a[0]); if (i >= 0) rl.splice(i, 1); return { meta: { changes: i >= 0 ? 1 : 0 } }; }
     if (/^DELETE FROM rate_limits WHERE key = \? AND created_at </.test(sql)) { for (let i = rl.length - 1; i >= 0; i--) if (rl[i].key === a[0] && rl[i].created_at < a[1]) rl.splice(i, 1); return { meta: { changes: 1 } }; }
     if (/FROM users WHERE email/.test(sql)) return user && a[0] === user.email ? user : null;
+    if (/FROM users WHERE id/.test(sql)) return user && a[0] === user.id ? user : null;
     if (/^SELECT token FROM email_verification_tokens WHERE user_id/.test(sql)) return codeHash && a.includes(codeHash) ? { token: codeHash } : null;
     return undefined;
   };
@@ -81,7 +85,9 @@ test('verify-code: missing password 400, wrong password 400 (not verified), righ
   assert.equal(none.body.error, 'Enter your password along with the code.');
   const wrong = await call(post('/api/auth/verify-code', { email: user.email, code: '123456', password: 'attacker-chose-this' }), env);
   assert.equal(wrong.status, 400);
-  assert.equal(wrong.body.error, "That password doesn't match this account.");
+  // Same answer as a wrong code, so a wrong password never tells a guesser their code was right.
+  const wrongCode = await call(post('/api/auth/verify-code', { email: user.email, code: '654321', password: 'right-password-1' }), env);
+  assert.deepEqual([wrong.status, wrong.body], [wrongCode.status, wrongCode.body]);
   assert.equal(wrong.headers.get('Set-Cookie'), null);
   assert.equal(user.email_verified, 0);
   const ok = await call(post('/api/auth/verify-code', { email: user.email, code: '123456', password: 'right-password-1' }), env);
@@ -95,7 +101,7 @@ test('verify-code: a row that changed between the check and the write gets the g
   const env = { JWT_SECRET: 'test-secret-test-secret-test-secret-1234', DB: memDB({ user, codeHash: await sha256Hex('u1:123456'), raceVerify: true }) };
   const r = await call(post('/api/auth/verify-code', { email: user.email, code: '123456', password: 'right-password-1' }), env);
   assert.equal(r.status, 400);
-  assert.match(r.body.error, /invalid or expired/);
+  assert.match(r.body.error, /didn't match, or the code expired/);
   assert.equal(r.headers.get('Set-Cookie'), null);
   const upd = env.DB.log.find(l => /^UPDATE users SET email_verified/.test(l.sql));
   assert.match(upd.sql, /email_verified=0 AND password_hash=\? AND COALESCE\(token_version,0\)=\?/);

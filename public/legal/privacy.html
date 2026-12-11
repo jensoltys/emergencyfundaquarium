@@ -105,7 +105,7 @@ a:hover{text-decoration:underline}
 <h2>4. How long we keep your data</h2>
 <ul>
   <li>Account, goals, deposits, and unlocked milestones and creatures: as long as your account exists. When you delete your account (Account settings in the footer, then Delete my account), we delete every row tied to your user ID (users, goals, deposits, achievements, reset tokens, email-verification tokens) right away, and it can't be undone.</li>
-  <li>Security data (failed-login counters, rate-limit rows): deleted once they expire (15 minutes for failed-login records, and from 1 minute up to 24 hours for other rate-limit rows, depending on the limit). Expired rows are cleared the next time a limit is checked, and a daily cleanup job deletes any that are left, plus used or expired reset and verification tokens once they're 7 days past expiry.</li>
+  <li>Security data (failed-login counters, rate-limit rows): deleted once they expire (15 to 30 minutes for failed-login records, and from 1 minute up to 24 hours for other rate-limit rows, depending on the limit). Expired rows are cleared the next time a limit is checked, and a daily cleanup job deletes any that are left, plus used or expired reset and verification tokens once they're 7 days past expiry.</li>
   <li>Security log lines: kept by Cloudflare's Workers Logs for 3 to 7 days, depending on our Cloudflare plan, then deleted.</li>
 </ul>
 

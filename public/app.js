@@ -334,6 +334,7 @@ function runTipAction(act){
 
 // Promos only: Jen Built It's own apps and posts, plus two affiliate links. Swap in your own.
 const GENERAL_NUDGES = [
+  { text: 'Before a medical bill comes out of your fund, check it against your insurance EOB. Jen Built It, the app\'s maker, made a free sheet that walks through it in five small steps.', link: 'https://adminarcade.com/medical-bill-vs-eob/', cta: 'Read: bill vs EOB' },
   { text: 'Want to save faster? Cancel unused subscriptions and redirect that money here.', link: 'https://subscriptiongraveyard.app', cta: 'Try Subscription Graveyard' },
   { text: 'Side hustle income is the fastest way to fill your fund. Track how close you are to covering your bills.', link: 'https://sidehustlegarden.com/', cta: 'Try Side Hustle Garden' },
   { text: 'Make saving a daily habit. Small consistent deposits add up faster than big sporadic ones.', link: 'https://dopaminedealerhabits.com/', cta: 'Build a saving habit' },
